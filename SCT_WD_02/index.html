@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="style.css">
+  <title>Interactive Stopwatch App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+    
+</head>
+<body>
+  <div class="stopwatch-container">
+    <div class="display" id="display">00:00:00.00</div>
+    <div class="btn-group">
+      <button id="startBtn">Start</button>
+      <button id="pauseBtn" disabled>Pause</button>
+      <button id="resetBtn" disabled>Reset</button>
+      <button id="lapBtn" disabled>Lap</button>
+    </div>
+    <div id="laps">
+      <ul id="lap-list"></ul>
+    </div>
+  </div>
+
+  <script>
+    let startTime = null;
+    let elapsedTime = 0;
+    let intervalId = null;
+    let running = false;
+    let laps = [];
+
+    const displayEl = document.getElementById('display');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const lapBtn = document.getElementById('lapBtn');
+    const lapList = document.getElementById('lap-list');
+
+    function formatTime(ms) {
+      const centiseconds = Math.floor((ms % 1000) / 10);
+      const totalSeconds = Math.floor(ms / 1000);
+      const seconds = totalSeconds % 60;
+      const minutes = Math.floor(totalSeconds / 60) % 60;
+      const hours = Math.floor(totalSeconds / 3600);
+      return (
+        String(hours).padStart(2, '0') + ':' +
+        String(minutes).padStart(2, '0') + ':' +
+        String(seconds).padStart(2, '0') + '.' +
+        String(centiseconds).padStart(2, '0')
+      );
+    }
+
+    function updateDisplay() {
+      let timeToShow = elapsedTime;
+      if (running) {
+        timeToShow += Date.now() - startTime;
+      }
+      displayEl.textContent = formatTime(timeToShow);
+    }
+
+    function tick() {
+      updateDisplay();
+    }
+
+    function start() {
+      if (running) return;
+      running = true;
+      startTime = Date.now();
+      intervalId = setInterval(tick, 40);
+      startBtn.disabled = true;
+      pauseBtn.disabled = false;
+      resetBtn.disabled = false;
+      lapBtn.disabled = false;
+    }
+
+    function pause() {
+      if (!running) return;
+      running = false;
+      clearInterval(intervalId);
+      elapsedTime += Date.now() - startTime;
+      updateDisplay();
+      startBtn.disabled = false;
+      pauseBtn.disabled = true;
+      lapBtn.disabled = true;
+    }
+
+    function reset() {
+      running = false;
+      clearInterval(intervalId);
+      elapsedTime = 0;
+      startTime = null;
+      laps = [];
+      updateDisplay();
+      renderLaps();
+      startBtn.disabled = false;
+      pauseBtn.disabled = true;
+      resetBtn.disabled = true;
+      lapBtn.disabled = true;
+    }
+
+    function lap() {
+      if (!running) return;
+      let currentTime = elapsedTime + (Date.now() - startTime);
+      laps.push(currentTime);
+      renderLaps();
+    }
+
+    function renderLaps() {
+      lapList.innerHTML = '';
+      if (laps.length === 0) return;
+      laps.forEach((lapTime, idx) => {
+        const li = document.createElement('li');
+        let prevLapTime = idx === 0 ? 0 : laps[idx - 1];
+        const lapInterval = lapTime - prevLapTime;
+        li.innerHTML =
+          `<span class="lap-label">Lap ${idx + 1}</span>
+           <span>${formatTime(lapTime)} <small>(+${formatTime(lapInterval)})</small></span>`;
+        lapList.appendChild(li);
+      });
+    }
+
+    // Button event bindings
+    startBtn.onclick = start;
+    pauseBtn.onclick = pause;
+    resetBtn.onclick = reset;
+    lapBtn.onclick = lap;
+
+    // Keyboard shortcuts for power users
+    document.addEventListener('keydown', e => {
+      if (e.key === ' ' || e.code === 'Space') {
+        e.preventDefault();
+        running ? pause() : start();
+      } else if (e.key.toLowerCase() === 'r') {
+        reset();
+      } else if (e.key.toLowerCase() === 'l') {
+        lap();
+      }
+    });
+
+    // Initial display
+    updateDisplay();
+  </script>
+</body>
+</html>
